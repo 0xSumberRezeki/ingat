@@ -1,0 +1,24 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ingat-memori"
+version = "0.1.0"
+description = "Memori lokal-first untuk agen AI — privat secara bawaan, paham garis waktu, berbahasa Indonesia."
+readme = "README.md"
+license = { text = "Apache-2.0" }
+requires-python = ">=3.10"
+authors = [{ name = "0xSumberRezeki" }]
+keywords = ["ai-agent", "memory", "local-first", "indonesian", "temporal"]
+dependencies = []
+
+[project.scripts]
+ingat = "ingat.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/0xSumberRezeki/ingat"
+Repository = "https://github.com/0xSumberRezeki/ingat"
+
+[tool.setuptools]
+packages = ["ingat"]
