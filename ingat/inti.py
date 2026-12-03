@@ -169,9 +169,7 @@ class GudangMemori:
 
     # ---------- pencarian ----------
 
-    def cari(
-        self, kata_kunci: str, semua: bool = False, batas: int = 10
-    ) -> list[dict]:
+    def cari(self, kata_kunci: str, semua: bool = False, batas: int = 10) -> list[dict]:
         """Cari memori dengan skor kata kunci sederhana dan deterministik.
 
         Skor = jumlah kemunculan kata kunci di teks + 3 per tag yang cocok.
@@ -202,9 +200,7 @@ class GudangMemori:
             "folder": str(self.folder),
             "total": len(self._memori),
             "aktif": sum(1 for m in self._memori if m["status"] == "aktif"),
-            "digantikan": sum(
-                1 for m in self._memori if m["status"] == "digantikan"
-            ),
+            "digantikan": sum(1 for m in self._memori if m["status"] == "digantikan"),
             "rantai_riwayat": sum(
                 1 for m in self._memori if m["menggantikan"] is not None
             ),

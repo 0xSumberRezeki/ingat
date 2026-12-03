@@ -54,8 +54,9 @@ class TesGudang(unittest.TestCase):
         b = self.g.ganti(a["id"], "Versi dua")
         c = self.g.ganti(b["id"], "Versi tiga")
         rantai = self.g.riwayat(c["id"])
-        self.assertEqual([m["teks"] for m in rantai],
-                         ["Versi satu", "Versi dua", "Versi tiga"])
+        self.assertEqual(
+            [m["teks"] for m in rantai], ["Versi satu", "Versi dua", "Versi tiga"]
+        )
         # Menelusuri dari yang tertua memberi rantai yang sama.
         self.assertEqual(len(self.g.riwayat(a["id"])), 3)
 
@@ -74,8 +75,10 @@ class TesGudang(unittest.TestCase):
 
 class TesEkstrak(unittest.TestCase):
     def test_kenali_keputusan_dan_preferensi(self):
-        teks = ("Hari ini saya putuskan pindah jadwal ke Rabu. "
-                "Saya suka kopi tubruk tanpa gula. Cuaca sedang cerah.")
+        teks = (
+            "Hari ini saya putuskan pindah jadwal ke Rabu. "
+            "Saya suka kopi tubruk tanpa gula. Cuaca sedang cerah."
+        )
         hasil = ekstrak(teks, tanggal=date(2026, 12, 1))
         jenis = [k["jenis"] for k in hasil]
         self.assertIn("keputusan", jenis)
@@ -87,8 +90,7 @@ class TesEkstrak(unittest.TestCase):
         self.assertEqual(hasil[0]["jenis"], "aturan")
 
     def test_tanggal_konteks_hari_ini(self):
-        hasil = ekstrak("Aku mau mulai diet hari ini.",
-                        tanggal=date(2026, 12, 1))
+        hasil = ekstrak("Aku mau mulai diet hari ini.", tanggal=date(2026, 12, 1))
         self.assertEqual(hasil[0]["tanggal_konteks"], "2026-12-01")
 
 
