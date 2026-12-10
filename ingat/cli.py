@@ -67,9 +67,9 @@ def main(argv: list[str] | None = None) -> int:
     sub.add_parser("statistik", help="ringkasan isi gudang memori")
 
     args = parser.parse_args(argv)
-    gudang = GudangMemori(args.dir)
 
     try:
+        gudang = GudangMemori(args.dir)
         if args.perintah == "tambah":
             m = gudang.tambah(args.teks, tag=args.tag)
             print("Tersimpan:")
@@ -106,7 +106,7 @@ def main(argv: list[str] | None = None) -> int:
         elif args.perintah == "statistik":
             for kunci, nilai in gudang.statistik().items():
                 print(f"{kunci}: {nilai}")
-    except (KeyError, ValueError) as e:
+    except (KeyError, ValueError, OSError) as e:
         print(f"Kesalahan: {e}", file=sys.stderr)
         return 1
     return 0

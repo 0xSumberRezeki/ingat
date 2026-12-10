@@ -11,12 +11,19 @@ di luar pustaka standar Python.
 
 from __future__ import annotations
 
+import copy
 import json
 import os
 import re
 import uuid
+from contextlib import contextmanager
 from datetime import datetime
 from pathlib import Path
+
+try:
+    import fcntl
+except ImportError:  # pragma: no cover - platform non-POSIX
+    fcntl = None  # type: ignore[assignment]
 
 
 def _sekarang() -> str:
@@ -54,22 +61,56 @@ class GudangMemori:
         self.folder.mkdir(parents=True, exist_ok=True)
         self.berkas_data = self.folder / "memori.jsonl"
         self.berkas_indeks = self.folder / "indeks.json"
+        self.berkas_kunci = self.folder / ".kunci"
         self._memori: list[dict] = []
+        #: Jumlah baris rusak yang dikarantina pada pemuatan terakhir.
+        self.baris_rusak = 0
         self._muat()
 
     # ---------- penyimpanan ----------
 
     def _muat(self) -> None:
+        """Muat dari disk; baris rusak dikarantina, bukan menggagalkan gudang."""
         self._memori = []
+        self.baris_rusak = 0
         if self.berkas_data.exists():
             for baris in self.berkas_data.read_text(encoding="utf-8").splitlines():
                 baris = baris.strip()
-                if baris:
-                    self._memori.append(json.loads(baris))
+                if not baris:
+                    continue
+                try:
+                    data = json.loads(baris)
+                except json.JSONDecodeError:
+                    self.baris_rusak += 1
+                    continue
+                if not isinstance(data, dict) or "id" not in data:
+                    self.baris_rusak += 1
+                    continue
+                self._memori.append(data)
+
+    def _tulis_atomik(self, tujuan: Path, isi: str) -> None:
+        """Tulis lewat berkas temp satu folder + fsync + os.replace."""
+        temp = tujuan.with_name(tujuan.name + ".tmp")
+        with open(temp, "w", encoding="utf-8") as f:
+            f.write(isi)
+            f.flush()
+            os.fsync(f.fileno())
+        os.replace(temp, tujuan)
+        # Fsync folder agar rename awet melewati mati listrik (best-effort).
+        try:
+            fd = os.open(self.folder, os.O_DIRECTORY)
+        except (AttributeError, OSError):
+            return
+        try:
+            os.fsync(fd)
+        except OSError:
+            pass
+        finally:
+            os.close(fd)
 
     def _simpan(self) -> None:
         isi = "\n".join(json.dumps(m, ensure_ascii=False) for m in self._memori)
-        self.berkas_data.write_text(isi + ("\n" if isi else ""), encoding="utf-8")
+        self._tulis_atomik(self.berkas_data, isi + ("\n" if isi else ""))
         indeks = {
             "versi": 1,
             "jumlah": len(self._memori),
@@ -78,16 +119,40 @@ class GudangMemori:
                 1 for m in self._memori if m["status"] == "digantikan"
             ),
         }
-        self.berkas_indeks.write_text(
-            json.dumps(indeks, ensure_ascii=False, indent=2), encoding="utf-8"
+        self._tulis_atomik(
+            self.berkas_indeks,
+            json.dumps(indeks, ensure_ascii=False, indent=2),
         )
+
+    @contextmanager
+    def _kunci(self):
+        """Kunci eksklusif antar-proses selama baca-ubah-tulis.
+
+        Mencegah last-writer-wins: penulis kedua menunggu, lalu memuat
+        ulang keadaan terbaru sebelum mengubahnya.
+        """
+        if fcntl is None:  # pragma: no cover - platform non-POSIX
+            yield
+            return
+        with open(self.berkas_kunci, "a+", encoding="utf-8") as berkas:
+            fcntl.flock(berkas, fcntl.LOCK_EX)
+            try:
+                yield
+            finally:
+                fcntl.flock(berkas, fcntl.LOCK_UN)
 
     def _id_baru(self) -> str:
         ada = {m["id"] for m in self._memori}
         while True:
-            kandidat = uuid.uuid4().hex[:8]
+            kandidat = uuid.uuid4().hex[:12]
             if kandidat not in ada:
                 return kandidat
+
+    def _ambil_internal(self, id_memori: str) -> dict | None:
+        for m in self._memori:
+            if m["id"] == id_memori:
+                return m
+        return None
 
     # ---------- operasi dasar ----------
 
@@ -96,31 +161,35 @@ class GudangMemori:
         teks = teks.strip()
         if not teks:
             raise ValueError("teks memori tidak boleh kosong")
-        memori = {
-            "id": self._id_baru(),
-            "teks": teks,
-            "dibuat_pada": _sekarang(),
-            "status": "aktif",
-            "menggantikan": None,
-            "digantikan_oleh": None,
-            "tag": list(tag or []),
-        }
-        self._memori.append(memori)
-        self._simpan()
-        return memori
+        with self._kunci():
+            self._muat()  # keadaan terbaru, anti last-writer-wins
+            memori = {
+                "id": self._id_baru(),
+                "teks": teks,
+                "dibuat_pada": _sekarang(),
+                "status": "aktif",
+                "menggantikan": None,
+                "digantikan_oleh": None,
+                "tag": list(tag or []),
+            }
+            self._memori.append(memori)
+            try:
+                self._simpan()
+            except BaseException:
+                self._memori.remove(memori)  # jangan divergen dari disk
+                raise
+        return copy.deepcopy(memori)
 
     def ambil(self, id_memori: str) -> dict | None:
         """Ambil satu memori berdasarkan id (termasuk yang digantikan)."""
-        for m in self._memori:
-            if m["id"] == id_memori:
-                return m
-        return None
+        m = self._ambil_internal(id_memori)
+        return copy.deepcopy(m) if m is not None else None
 
     def daftar(self, semua: bool = False) -> list[dict]:
         """Daftar memori kronologis; default hanya yang aktif."""
         if semua:
-            return list(self._memori)
-        return [m for m in self._memori if m["status"] == "aktif"]
+            return copy.deepcopy(self._memori)
+        return copy.deepcopy([m for m in self._memori if m["status"] == "aktif"])
 
     # ---------- penalaran temporal ----------
 
@@ -131,40 +200,62 @@ class GudangMemori:
         dan terhubung dua arah (menggantikan <-> digantikan_oleh).
         Mengembalikan memori baru.
         """
-        lama = self.ambil(id_lama)
-        if lama is None:
-            raise KeyError(f"memori {id_lama} tidak ditemukan")
-        if lama["status"] != "aktif":
-            raise ValueError(f"memori {id_lama} sudah digantikan sebelumnya")
-        baru = {
-            "id": self._id_baru(),
-            "teks": teks_baru.strip(),
-            "dibuat_pada": _sekarang(),
-            "status": "aktif",
-            "menggantikan": lama["id"],
-            "digantikan_oleh": None,
-            "tag": list(tag if tag is not None else lama["tag"]),
-        }
-        lama["status"] = "digantikan"
-        lama["digantikan_oleh"] = baru["id"]
-        self._memori.append(baru)
-        self._simpan()
-        return baru
+        teks_baru = teks_baru.strip()
+        if not teks_baru:
+            raise ValueError("teks memori tidak boleh kosong")
+        with self._kunci():
+            self._muat()  # keadaan terbaru, anti last-writer-wins
+            lama = self._ambil_internal(id_lama)
+            if lama is None:
+                raise KeyError(f"memori {id_lama} tidak ditemukan")
+            if lama["status"] != "aktif":
+                raise ValueError(f"memori {id_lama} sudah digantikan sebelumnya")
+            baru = {
+                "id": self._id_baru(),
+                "teks": teks_baru,
+                "dibuat_pada": _sekarang(),
+                "status": "aktif",
+                "menggantikan": lama["id"],
+                "digantikan_oleh": None,
+                "tag": list(tag if tag is not None else lama["tag"]),
+            }
+            status_sebelum = lama["status"]
+            kaitan_sebelum = lama["digantikan_oleh"]
+            lama["status"] = "digantikan"
+            lama["digantikan_oleh"] = baru["id"]
+            self._memori.append(baru)
+            try:
+                self._simpan()
+            except BaseException:
+                # Pulihkan state agar tidak divergen dari disk.
+                self._memori.remove(baru)
+                lama["status"] = status_sebelum
+                lama["digantikan_oleh"] = kaitan_sebelum
+                raise
+        return copy.deepcopy(baru)
 
     def riwayat(self, id_memori: str) -> list[dict]:
         """Telusuri rantai riwayat sebuah memori, dari tertua ke terbaru."""
-        titik = self.ambil(id_memori)
+        titik = self._ambil_internal(id_memori)
         if titik is None:
             raise KeyError(f"memori {id_memori} tidak ditemukan")
-        # Mundur ke leluhur tertua.
-        while titik["menggantikan"]:
-            titik = self.ambil(titik["menggantikan"])
+        # Mundur ke leluhur tertua; berhenti rapi pada id hilang/siklus
+        # (data setengah-tersimpan atau edit manual).
+        terkunjungi = {titik["id"]}
+        while titik.get("menggantikan"):
+            leluhur = self._ambil_internal(titik["menggantikan"])
+            if leluhur is None or leluhur["id"] in terkunjungi:
+                break
+            terkunjungi.add(leluhur["id"])
+            titik = leluhur
         # Maju mengikuti rantai sampai yang terbaru.
         rantai = []
-        while titik is not None:
-            rantai.append(titik)
-            berikut = titik["digantikan_oleh"]
-            titik = self.ambil(berikut) if berikut else None
+        terkunjungi = set()
+        while titik is not None and titik["id"] not in terkunjungi:
+            terkunjungi.add(titik["id"])
+            rantai.append(copy.deepcopy(titik))
+            berikut = titik.get("digantikan_oleh")
+            titik = self._ambil_internal(berikut) if berikut else None
         return rantai
 
     # ---------- pencarian ----------
@@ -177,6 +268,8 @@ class GudangMemori:
         menyertakan yang sudah digantikan. Urutan: skor menurun, lalu
         yang paling baru.
         """
+        if batas < 1:
+            raise ValueError("batas harus >= 1")
         kata = _token(kata_kunci)
         if not kata:
             return self.daftar(semua=semua)[-batas:]
@@ -186,12 +279,14 @@ class GudangMemori:
                 continue
             teks_token = _token(m["teks"])
             skor = sum(teks_token.count(k) for k in kata)
-            tag_bawah = [t.lower() for t in m["tag"]]
-            skor += 3 * sum(1 for k in kata if k in tag_bawah)
+            # Tag dicocokkan per token: tag "kopi tubruk" cocok untuk
+            # kata kunci "kopi".
+            tag_token = {tok for t in m["tag"] for tok in _token(t)}
+            skor += 3 * sum(1 for k in kata if k in tag_token)
             if skor > 0:
                 hasil.append((skor, urutan, m))
         hasil.sort(key=lambda x: (x[0], x[1]), reverse=True)
-        return [m for _, _, m in hasil[:batas]]
+        return [copy.deepcopy(m) for _, _, m in hasil[:batas]]
 
     # ---------- statistik ----------
 
@@ -204,4 +299,5 @@ class GudangMemori:
             "rantai_riwayat": sum(
                 1 for m in self._memori if m["menggantikan"] is not None
             ),
+            "baris_rusak": self.baris_rusak,
         }
