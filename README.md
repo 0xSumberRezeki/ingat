@@ -45,7 +45,7 @@ from day one.
 Requires Python ≥ 3.10.
 
 ```bash
-git clone https://github.com/0xSumberRezeki/ingat.git
+git clone https://github.com/sumberrezeki-labs/ingat.git
 cd ingat
 pip install .
 ```
@@ -132,6 +132,17 @@ bonus), deterministic, with no embeddings.
   yet.
 - There is no file lock yet: simultaneous writes from two processes to
   the same store are not guaranteed safe.
+
+## Demo
+
+A read-only web demo ships in `demo/`, outside the `ingat/` package so
+the core keeps making no network calls. It uses only the Python
+standard library and fixed sample data — search memories and follow a
+fact's change history; no add, replace, delete, upload, or login.
+
+```bash
+python demo/server.py        # http://127.0.0.1:8765
+```
 
 ## Tests
 

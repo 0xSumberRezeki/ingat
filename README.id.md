@@ -44,7 +44,7 @@ kalimatnya memahami pola Bahasa Indonesia sejak hari pertama.
 Butuh Python ≥ 3.10.
 
 ```bash
-git clone https://github.com/0xSumberRezeki/ingat.git
+git clone https://github.com/sumberrezeki-labs/ingat.git
 cd ingat
 pip install .
 ```
@@ -127,6 +127,18 @@ bonus tag), deterministik, tanpa embedding.
   depan", dan sejenisnya belum ditangani.
 - Belum ada kunci berkas (file lock): penulisan bersamaan dari dua
   proses ke gudang yang sama belum dijamin aman.
+
+## Demo
+
+Demo web read-only tersedia di `demo/`, di luar paket `ingat/` supaya
+inti tetap tidak melakukan panggilan jaringan. Hanya memakai Python
+standard library dan data contoh tetap — cari memori dan telusuri
+riwayat perubahan satu fakta; tanpa tambah, ganti, hapus, upload,
+atau login.
+
+```bash
+python demo/server.py        # http://127.0.0.1:8765
+```
 
 ## Tes
 
