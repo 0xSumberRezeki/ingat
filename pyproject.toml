@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "ingat-memori"
-version = "0.1.1"
+version = "0.1.2"
 description = "Memori lokal-first untuk agen AI — privat secara bawaan, paham garis waktu, berbahasa Indonesia."
 readme = "README.md"
 license = { text = "Apache-2.0" }
