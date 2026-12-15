@@ -4,7 +4,9 @@ from __future__ import annotations
 
 import hashlib
 import importlib.util
+import socket
 import threading
+import time
 import unittest
 import urllib.error
 import urllib.request
@@ -65,6 +67,32 @@ class TesDemo(unittest.TestCase):
     def test_id_tidak_dikenal_404(self) -> None:
         kode, _ = self._ambil("/riwayat?id=tidak-ada")
         self.assertEqual(kode, 404)
+
+    def test_head_tanpa_badan(self) -> None:
+        req = urllib.request.Request(f"http://127.0.0.1:{self.port}/", method="HEAD")
+        with urllib.request.urlopen(req, timeout=5) as resp:
+            self.assertEqual(resp.status, 200)
+            self.assertEqual(resp.read(), b"")
+            panjang = int(resp.headers["Content-Length"])
+        _, isi = self._ambil("/")
+        self.assertEqual(panjang, len(isi.encode("utf-8")))
+
+    def test_timeout_per_koneksi(self) -> None:
+        server = demo_server.buat_server(port=0, timeout=0.3)
+        port = server.server_address[1]
+        utas = threading.Thread(target=server.serve_forever, daemon=True)
+        utas.start()
+        try:
+            mulai = time.monotonic()
+            with socket.create_connection(("127.0.0.1", port), timeout=5) as s:
+                s.sendall(b"GET / HTTP/1.1\r\n")  # permintaan tak selesai
+                s.settimeout(5)
+                data = s.recv(1024)
+            self.assertLess(time.monotonic() - mulai, 4)
+            self.assertTrue(data == b"" or b"408" in data or b"400" in data)
+        finally:
+            server.shutdown()
+            server.server_close()
 
     def test_post_ditolak_read_only(self) -> None:
         req = urllib.request.Request(

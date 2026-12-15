@@ -27,6 +27,7 @@ FOLDER_DATA = Path(__file__).resolve().parent / "data"
 BATAS_QUERY = 100
 HOST_BAWAAN = "127.0.0.1"
 PORT_BAWAAN = 8765
+TIMEOUT_KONEKSI = 10  # detik; koneksi lambat/menggantung diputus
 
 
 def _e(teks: object) -> str:
@@ -67,18 +68,23 @@ class PenanganDemo(BaseHTTPRequestHandler):
     """Penangan HTTP demo; gudang disuntikkan lewat atribut kelas."""
 
     gudang: GudangMemori
+    timeout = TIMEOUT_KONEKSI
 
     def log_message(self, format: str, *args: object) -> None:
         pass
 
-    def _kirim(self, kode: int, isi: bytes) -> None:
+    def _kirim(self, kode: int, isi: bytes, kepala_saja: bool = False) -> None:
         self.send_response(kode)
         self.send_header("Content-Type", "text/html; charset=utf-8")
         self.send_header("Content-Length", str(len(isi)))
         self.end_headers()
-        self.wfile.write(isi)
+        if not kepala_saja:
+            self.wfile.write(isi)
 
-    def do_GET(self) -> None:
+    def do_HEAD(self) -> None:
+        self.do_GET(kepala_saja=True)
+
+    def do_GET(self, kepala_saja: bool = False) -> None:
         parsed = urlparse(self.path)
         params = parse_qs(parsed.query)
         if parsed.path == "/":
@@ -88,7 +94,7 @@ class PenanganDemo(BaseHTTPRequestHandler):
                 + "".join(_kartu(m) for m in daftar)
                 + "</ul>"
             )
-            self._kirim(200, _halaman("Beranda", isi))
+            self._kirim(200, _halaman("Beranda", isi), kepala_saja)
         elif parsed.path == "/cari":
             q = (params.get("q", [""])[0] or "")[:BATAS_QUERY]
             hasil = self.gudang.cari(q, semua=True, batas=20)
@@ -97,14 +103,16 @@ class PenanganDemo(BaseHTTPRequestHandler):
                 + "".join(_kartu(m) for m in hasil)
                 + "</ul><p><a href='/'>kembali</a></p>"
             )
-            self._kirim(200, _halaman("Cari", isi))
+            self._kirim(200, _halaman("Cari", isi), kepala_saja)
         elif parsed.path == "/riwayat":
             id_memori = (params.get("id", [""])[0] or "")[:BATAS_QUERY]
             try:
                 rantai = self.gudang.riwayat(id_memori)
             except KeyError:
                 self._kirim(
-                    404, _halaman("Tidak ditemukan", "<p>Memori tidak ditemukan.</p>")
+                    404,
+                    _halaman("Tidak ditemukan", "<p>Memori tidak ditemukan.</p>"),
+                    kepala_saja,
                 )
                 return
             isi = (
@@ -112,10 +120,12 @@ class PenanganDemo(BaseHTTPRequestHandler):
                 + "".join(_kartu(m) for m in rantai)
                 + "</ol><p><a href='/'>kembali</a></p>"
             )
-            self._kirim(200, _halaman("Riwayat", isi))
+            self._kirim(200, _halaman("Riwayat", isi), kepala_saja)
         else:
             self._kirim(
-                404, _halaman("Tidak ditemukan", "<p>Halaman tidak ditemukan.</p>")
+                404,
+                _halaman("Tidak ditemukan", "<p>Halaman tidak ditemukan.</p>"),
+                kepala_saja,
             )
 
     def _tolak(self) -> None:
@@ -128,11 +138,16 @@ class PenanganDemo(BaseHTTPRequestHandler):
 
 
 def buat_server(
-    host: str = HOST_BAWAAN, port: int = PORT_BAWAAN, folder_data: Path = FOLDER_DATA
+    host: str = HOST_BAWAAN,
+    port: int = PORT_BAWAAN,
+    folder_data: Path = FOLDER_DATA,
+    timeout: float = TIMEOUT_KONEKSI,
 ) -> ThreadingHTTPServer:
     """Buat server demo; data contoh dibuka lewat GudangMemori (baca saja)."""
     penangan = type(
-        "PenanganDemoTerikat", (PenanganDemo,), {"gudang": GudangMemori(folder_data)}
+        "PenanganDemoTerikat",
+        (PenanganDemo,),
+        {"gudang": GudangMemori(folder_data), "timeout": timeout},
     )
     return ThreadingHTTPServer((host, port), penangan)
 
