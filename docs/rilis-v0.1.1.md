@@ -1,6 +1,6 @@
 # Ingat v0.1.1
 
-Rilis pemeliharaan pertama.
+Rilis bertanda pertama.
 
 - Perbaikan audit internal 10 Desember 2026: simpan atomik, muat
   toleran terhadap baris rusak, kunci dua penulis, salinan defensif —
@@ -13,7 +13,7 @@ Rilis pemeliharaan pertama.
 
 ---
 
-First maintenance release.
+First tagged release.
 
 - Internal audit fixes from 10 December 2026: atomic saves, tolerant
   loading of damaged lines, two-writer locking, defensive copies —
