@@ -125,8 +125,10 @@ bonus tag), deterministik, tanpa embedding.
 - Pencarian hanya skor kata kunci, tanpa pemahaman semantik/embedding.
 - Penanda tanggal relatif baru sebatas "hari ini"; "besok", "minggu
   depan", dan sejenisnya belum ditangani.
-- Belum ada kunci berkas (file lock): penulisan bersamaan dari dua
-  proses ke gudang yang sama belum dijamin aman.
+- Kunci berkas (file lock) baru berlaku di Linux dan macOS: penulisan
+  dari dua proses ke gudang yang sama diantrikan dengan kunci eksklusif
+  (fcntl). Di Windows belum ada kunci, jadi hindari menulis ke satu
+  gudang dari dua proses sekaligus.
 
 ## Demo
 
@@ -144,13 +146,16 @@ python demo/server.py        # http://127.0.0.1:8765
 
 ![Demo: riwayat fakta, Senin digantikan Selasa](docs/demo/riwayat-fakta.png)
 
+Tangkapan dirender dari keluaran HTML asli server demo.
+
 ## Tes
 
 ```bash
 python3 -m unittest discover -s tests -v
 ```
 
-10 tes, semua lulus.
+31 tes, semua lulus (termasuk 15 tes regresi dari tinjauan keamanan
+internal 10 Desember dan 6 tes untuk demo read-only).
 
 ## Peta jalan v0.2
 
@@ -160,7 +165,7 @@ python3 -m unittest discover -s tests -v
 - Ekspor/impor gudang (JSON/CSV) dan perintah `ingat ekspor`.
 - API Python yang lebih lengkap untuk ditanam di agen (mode konteks:
   suntik ringkasan memori aktif ke prompt).
-- Kunci berkas (file lock) untuk penulisan bersamaan yang aman.
+- Kunci berkas untuk Windows (saat ini hanya Linux/macOS).
 
 ## Lisensi
 

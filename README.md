@@ -130,8 +130,10 @@ bonus), deterministic, with no embeddings.
 - Relative date markers are limited to "hari ini" (today); "besok"
   (tomorrow), "minggu depan" (next week), and similar are not handled
   yet.
-- There is no file lock yet: simultaneous writes from two processes to
-  the same store are not guaranteed safe.
+- File locking is POSIX-only: on Linux and macOS, writes from two
+  processes to the same store are serialised with an exclusive lock
+  (fcntl). On Windows there is no lock yet, so avoid writing to one
+  store from two processes at once.
 
 ## Demo
 
@@ -148,13 +150,16 @@ python demo/server.py        # http://127.0.0.1:8765
 
 ![Demo: fact history, Monday replaced by Tuesday](docs/demo/riwayat-fakta.png)
 
+Screenshots rendered from the demo server's actual HTML output.
+
 ## Tests
 
 ```bash
 python3 -m unittest discover -s tests -v
 ```
 
-10 tests, all passing.
+31 tests, all passing (including 15 regression tests from the
+10 December internal security review and 6 tests for the read-only demo).
 
 ## Roadmap for v0.2
 
@@ -164,7 +169,7 @@ python3 -m unittest discover -s tests -v
 - Store export/import (JSON/CSV) and an `ingat ekspor` command.
 - A fuller Python API for embedding in agents (context mode: inject a
   summary of active memories into the prompt).
-- File locking for safe concurrent writes.
+- File locking on Windows (currently Linux/macOS only).
 
 ## License
 
