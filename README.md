@@ -151,6 +151,7 @@ python demo/server.py        # http://127.0.0.1:8765
 ![Demo: fact history, Monday replaced by Tuesday](docs/demo/riwayat-fakta.png)
 
 Screenshots rendered from the demo server's actual HTML output.
+Deployment guide: [docs/deploy-demo.md](docs/deploy-demo.md).
 
 ## Tests
 
@@ -158,8 +159,8 @@ Screenshots rendered from the demo server's actual HTML output.
 python3 -m unittest discover -s tests -v
 ```
 
-31 tests, all passing (including 15 regression tests from the
-10 December internal security review and 6 tests for the read-only demo).
+33 tests, all passing (including 15 regression tests from the
+10 December internal security review and 8 tests for the read-only demo).
 
 ## Roadmap for v0.2
 

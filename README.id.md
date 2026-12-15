@@ -147,6 +147,7 @@ python demo/server.py        # http://127.0.0.1:8765
 ![Demo: riwayat fakta, Senin digantikan Selasa](docs/demo/riwayat-fakta.png)
 
 Tangkapan dirender dari keluaran HTML asli server demo.
+Panduan deploy: [docs/deploy-demo.md](docs/deploy-demo.md).
 
 ## Tes
 
@@ -154,8 +155,8 @@ Tangkapan dirender dari keluaran HTML asli server demo.
 python3 -m unittest discover -s tests -v
 ```
 
-31 tes, semua lulus (termasuk 15 tes regresi dari tinjauan keamanan
-internal 10 Desember dan 6 tes untuk demo read-only).
+33 tes, semua lulus (termasuk 15 tes regresi dari tinjauan keamanan
+internal 10 Desember dan 8 tes untuk demo read-only).
 
 ## Peta jalan v0.2
 
