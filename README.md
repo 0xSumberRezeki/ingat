@@ -144,6 +144,10 @@ fact's change history; no add, replace, delete, upload, or login.
 python demo/server.py        # http://127.0.0.1:8765
 ```
 
+![Demo: active memories](docs/demo/daftar-memori.png)
+
+![Demo: fact history, Monday replaced by Tuesday](docs/demo/riwayat-fakta.png)
+
 ## Tests
 
 ```bash

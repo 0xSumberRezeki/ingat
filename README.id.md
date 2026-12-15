@@ -140,6 +140,10 @@ atau login.
 python demo/server.py        # http://127.0.0.1:8765
 ```
 
+![Demo: memori aktif](docs/demo/daftar-memori.png)
+
+![Demo: riwayat fakta, Senin digantikan Selasa](docs/demo/riwayat-fakta.png)
+
 ## Tes
 
 ```bash

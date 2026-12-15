@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import importlib.util
 import threading
 import unittest
@@ -72,6 +73,35 @@ class TesDemo(unittest.TestCase):
         with self.assertRaises(urllib.error.HTTPError) as ctx:
             urllib.request.urlopen(req, timeout=5)
         self.assertEqual(ctx.exception.code, 405)
+
+    def test_data_contoh_tidak_berubah(self) -> None:
+        folder = ROOT / "demo" / "data"
+
+        def potret() -> tuple[dict[str, str], set[str]]:
+            berkas = {p.name for p in folder.iterdir() if p.is_file()}
+            hash_isi = {
+                nama: hashlib.sha256((folder / nama).read_bytes()).hexdigest()
+                for nama in sorted(berkas)
+            }
+            return hash_isi, berkas
+
+        hash_sebelum, berkas_sebelum = potret()
+        self._ambil("/")
+        self._ambil("/cari?q=rapat")
+        self._ambil("/riwayat?id=contoh-004")
+        for metode in ("POST", "PUT", "DELETE", "PATCH"):
+            req = urllib.request.Request(
+                f"http://127.0.0.1:{self.port}/", data=b"x=1", method=metode
+            )
+            with self.assertRaises(urllib.error.HTTPError) as ctx:
+                urllib.request.urlopen(req, timeout=5)
+            self.assertEqual(ctx.exception.code, 405)
+        hash_sesudah, berkas_sesudah = potret()
+        self.assertEqual(hash_sebelum, hash_sesudah)
+        self.assertEqual(berkas_sebelum, berkas_sesudah)
+        self.assertNotIn(".kunci", berkas_sesudah)
+        self.assertNotIn("indeks.json", berkas_sesudah)
+        self.assertFalse(any(n.endswith(".tmp") for n in berkas_sesudah))
 
 
 if __name__ == "__main__":

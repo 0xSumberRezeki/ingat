@@ -9,7 +9,7 @@ description = "Memori lokal-first untuk agen AI — privat secara bawaan, paham 
 readme = "README.md"
 license = { text = "Apache-2.0" }
 requires-python = ">=3.10"
-authors = [{ name = "0xSumberRezeki" }]
+authors = [{ name = "I Wayan Desky Arianata" }]
 keywords = ["ai-agent", "memory", "local-first", "indonesian", "temporal"]
 dependencies = []
 

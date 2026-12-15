@@ -19,8 +19,8 @@ jobs:
       - name: Pasang ruff
         run: pip install ruff
       - name: Lint
-        run: ruff check ingat tests
+        run: ruff check ingat tests demo
       - name: Cek format
-        run: ruff format --check ingat tests
+        run: ruff format --check ingat tests demo
       - name: Tes
         run: python -m unittest discover -s tests -v
