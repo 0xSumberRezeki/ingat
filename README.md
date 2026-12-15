@@ -45,7 +45,7 @@ from day one.
 Requires Python ≥ 3.10.
 
 ```bash
-git clone https://github.com/0xSumberRezeki/ingat.git
+git clone https://github.com/sumberrezeki-labs/ingat.git
 cd ingat
 pip install .
 ```
@@ -130,8 +130,27 @@ bonus), deterministic, with no embeddings.
 - Relative date markers are limited to "hari ini" (today); "besok"
   (tomorrow), "minggu depan" (next week), and similar are not handled
   yet.
-- There is no file lock yet: simultaneous writes from two processes to
-  the same store are not guaranteed safe.
+- File locking is POSIX-only: on Linux and macOS, writes from two
+  processes to the same store are serialised with an exclusive lock
+  (fcntl). On Windows there is no lock yet, so avoid writing to one
+  store from two processes at once.
+
+## Demo
+
+A read-only web demo ships in `demo/`, outside the `ingat/` package so
+the core keeps making no network calls. It uses only the Python
+standard library and fixed sample data — search memories and follow a
+fact's change history; no add, replace, delete, upload, or login.
+
+```bash
+python demo/server.py        # http://127.0.0.1:8765
+```
+
+![Demo: active memories](docs/demo/daftar-memori.png)
+
+![Demo: fact history, Monday replaced by Tuesday](docs/demo/riwayat-fakta.png)
+
+Screenshots rendered from the demo server's actual HTML output.
 
 ## Tests
 
@@ -139,7 +158,8 @@ bonus), deterministic, with no embeddings.
 python3 -m unittest discover -s tests -v
 ```
 
-10 tests, all passing.
+31 tests, all passing (including 15 regression tests from the
+10 December internal security review and 6 tests for the read-only demo).
 
 ## Roadmap for v0.2
 
@@ -149,7 +169,7 @@ python3 -m unittest discover -s tests -v
 - Store export/import (JSON/CSV) and an `ingat ekspor` command.
 - A fuller Python API for embedding in agents (context mode: inject a
   summary of active memories into the prompt).
-- File locking for safe concurrent writes.
+- File locking on Windows (currently Linux/macOS only).
 
 ## License
 

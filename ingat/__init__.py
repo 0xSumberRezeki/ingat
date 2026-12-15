@@ -7,5 +7,5 @@ pola kalimat Bahasa Indonesia.
 
 from .inti import GudangMemori
 
-__version__ = "0.1.0"
+__version__ = "0.1.1"
 __all__ = ["GudangMemori", "__version__"]
