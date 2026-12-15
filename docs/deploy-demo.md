@@ -6,7 +6,8 @@ kecil: satu proses Python, tanpa database dan tanpa domain sendiri.
 
 ## Kebutuhan
 
-- Python 3.10+ (standard library saja, tanpa dependensi)
+- Python 3.10+ (standard library saja, tanpa dependensi). Cek
+  `python3 --version` ≥ 3.10 di server sebelum pasang.
 - Linux apa pun (systemd untuk contoh di bawah)
 - RAM/CPU minimal — satu proses kecil; 0,5 vCPU / 512 MB lebih dari cukup
 - Disk: repo + data contoh, jauh di bawah 100 MB
@@ -34,6 +35,7 @@ After=network.target
 [Service]
 User=ingat-demo
 WorkingDirectory=/opt/ingat
+Environment=PYTHONDONTWRITEBYTECODE=1
 ExecStart=/usr/bin/python3 demo/server.py 8765
 Restart=on-failure
 NoNewPrivileges=true
